@@ -1020,6 +1020,7 @@ function renderClock(clock) {
   refs.play.querySelector('.play-icon').hidden=clock.running;
   refs.play.querySelector('.pause-icon').hidden=!clock.running;
   refs.play.disabled=(clock.mode==='countdown'&&clock.durationSeconds===0)||state.locked;
+  setDrawerPauseLocked(refs);
   refs.scheduleTime.disabled=state.locked;
   refs.scheduleSet.disabled=state.locked;
   refs.scheduleCancel.disabled=state.locked;
@@ -1634,6 +1635,11 @@ async function importSetup() {
     updateStatus('SETUP IMPORTED');
   }catch(err){updateStatus('IMPORT FAILED: '+String(err.message||err).slice(0,70));}
 }
+// The drawer Pause looks and reads as unavailable while controls are locked.
+function setDrawerPauseLocked(refs) {
+  refs.drawerPause.disabled=state.locked;
+  refs.drawerPause.setAttribute('aria-disabled',String(state.locked));
+}
 function applyLockVisual() {
   $('lock-check').textContent=state.locked?'✓':'';
   $('menu-lock').setAttribute('aria-pressed',String(state.locked));
@@ -1652,6 +1658,7 @@ function applyLockVisual() {
     refs.fields.seconds.disabled=state.locked;
     refs.play.disabled=state.locked||(clock.mode==='countdown'&&clock.durationSeconds===0);
     refs.reset.disabled=state.locked;
+    setDrawerPauseLocked(refs);
     refs.scheduleTime.disabled=state.locked;
     refs.scheduleSet.disabled=state.locked;
     refs.scheduleCancel.disabled=state.locked;

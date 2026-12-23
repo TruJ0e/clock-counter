@@ -176,6 +176,64 @@ try{
   await page.clock.runFor(300);
   assert.match(await qaTile.locator('.dial').getAttribute('aria-label'),/: 0 percent remaining$/);
 
+  // GPT review Dec 23: the drawer Pause is disabled while locked, hidden in
+  // clock-only mode, and a 44x44 touch target on narrow screens only.
+  await page.locator('#all-reset').click();
+  if(await qaTile.locator('.controls-drawer').getAttribute('data-collapsed')==='true')
+    await qaTile.locator('.drawer-toggle').click();
+  await qaTile.locator('.play-pause').click();
+  assert.equal(await qaTile.getAttribute('data-running'),'true');
+  assert.equal(await drawerPause.isVisible(),true);
+  assert.equal(await drawerPause.isDisabled(),false);
+  assert.equal(await drawerPause.getAttribute('aria-disabled'),'false');
+  const desktopBox=await drawerPause.boundingBox();
+  assert.ok(desktopBox.height<=24,'desktop keeps the compact tab: '+JSON.stringify(desktopBox));
+  await page.locator('#file-trigger').click();
+  await page.locator('#menu-lock').click();
+  assert.equal(await drawerPause.isVisible(),true);
+  assert.equal(await drawerPause.isDisabled(),true,'Pause must be disabled while locked');
+  assert.equal(await drawerPause.getAttribute('aria-disabled'),'true');
+  await drawerPause.click({force:true});
+  assert.equal(await qaTile.getAttribute('data-running'),'true','locked Pause must not pause');
+  await page.locator('#file-trigger').click();
+  await page.locator('#menu-lock').click();
+  assert.equal(await drawerPause.isDisabled(),false);
+  assert.equal(await drawerPause.getAttribute('aria-disabled'),'false');
+  // A narrow window with a mouse keeps the compact desktop tab.
+  const desktopViewport=page.viewportSize();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok((await drawerPause.boundingBox()).height<=24,'narrow mouse window keeps the compact tab');
+  await page.setViewportSize(desktopViewport);
+  // A phone (narrow touch screen) gets a 44x44 target that is not clipped.
+  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const phonePage=await phone.newPage();
+    phonePage.on('pageerror',e=>errors.push(e.message));
+    await phonePage.goto(origin+'/');
+    const phoneTile=phonePage.locator('.clock-tile').first();
+    await phoneTile.waitFor({timeout:15000});
+    if(await phoneTile.locator('.controls-drawer').getAttribute('data-collapsed')==='true')
+      await phoneTile.locator('.drawer-toggle').tap();
+    await phoneTile.locator('.play-pause').tap();
+    assert.equal(await phoneTile.getAttribute('data-running'),'true');
+    const phonePause=phoneTile.locator('.drawer-pause');
+    assert.equal(await phonePause.isVisible(),true);
+    const touchBox=await phonePause.boundingBox();
+    assert.ok(touchBox.width>=44&&touchBox.height>=44,'phone Pause must be at least 44x44: '+JSON.stringify(touchBox));
+    const hit=await phonePage.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest('.drawer-pause'),
+      {x:touchBox.x+touchBox.width/2,y:touchBox.y+touchBox.height/2});
+    assert.equal(hit,true,'phone Pause must not be covered or clipped');
+    await phonePause.tap();
+    assert.equal(await phoneTile.getAttribute('data-running'),'false');
+  }finally{await phone.close();}
+  await page.locator('#clock-only').click();
+  assert.equal(await qaTile.getAttribute('data-running'),'true');
+  assert.equal(await drawerPause.isVisible(),false,'no drawer Pause in clock-only mode');
+  await page.locator('#focus-restore').click();
+  assert.equal(await drawerPause.isVisible(),true);
+  await drawerPause.click();
+  assert.equal(await qaTile.getAttribute('data-running'),'false');
+
   // This app must not expose a backend or a path to the user's computer.
   const api=await page.request.post(origin+'/api/remote-control');
   assert.equal(api.status(),404);
