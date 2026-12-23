@@ -70,6 +70,14 @@ try {
     assert.equal(await tile(0).locator('.dial').isVisible(),true);
   });
 
+  await step('Pause stays visible beside the tucked-away drawer while running', async () => {
+    const pause=tile(0).locator('.drawer-pause');
+    assert.equal(await pause.isVisible(),true);
+    assert.equal(await pause.getAttribute('aria-label'),'Pause clock');
+    const box=await pause.boundingBox();
+    assert.ok(box.height <= 24,JSON.stringify(box));
+  });
+
   await step('timer keeps counting while the bottom drawer is tucked away', async () => {
     await page.clock.fastForward(3300);
     await page.clock.runFor(60);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_CLOCKS, COLOR_PALETTE, newClock, restoreClocks, exportClocks,
   setDuration, setDurationParts, setOptions, startClock, tickClock,
-  pauseClock, resetClock, proportionRemaining
+  pauseClock, resetClock, proportionRemaining, percentLabel
 } from '../src/clocks.js';
 import { alarmNotes } from '../src/alarms.js';
 
@@ -158,4 +158,27 @@ test('reset after completed cycles resets count but retains direction and sound'
   assert.equal(reset.running, false);
   assert.equal(reset.direction, 'ccw');
   assert.equal(reset.alarm, 'bell');
+});
+
+test('ring percent label rounds to the shown time, 0% only at 00:00 and 100% only at full time', () => {
+  const minute = setDuration(newClock({ id: 'pct' }), 60);
+  const at = (remainingMs) => percentLabel({ ...minute, running: true, remainingMs });
+  // Readout shows 00:30 for any remaining time in (29s, 30s].
+  assert.equal(at(30000), 50);
+  assert.equal(at(29001), 50);
+  assert.equal(at(29400), 50);
+  assert.equal(at(60000), 100);
+  assert.equal(at(59000), 98, 'readout 00:59 is no longer full time');
+  assert.equal(at(59999), 100, 'readout still shows 01:00');
+  assert.equal(at(1), 2, 'readout 00:01 rounds to 2%');
+  assert.equal(at(0), 0);
+  const long = setDuration(newClock({ id: 'long' }), 3600);
+  assert.equal(percentLabel({ ...long, remainingMs: 3599000 }), 99, 'never 100% before full time');
+  assert.equal(percentLabel({ ...long, remainingMs: 1000 }), 1, 'never 0% before 00:00');
+  assert.equal(percentLabel({ ...long, remainingMs: 1799500 }), 50);
+  assert.equal(percentLabel({ ...minute, overtimeActive: true, remainingMs: 0 }), 0);
+  const watch = { ...minute, mode: 'stopwatch', elapsedMs: 30999 };
+  assert.equal(percentLabel(watch), 50);
+  assert.equal(percentLabel({ ...watch, elapsedMs: 999 }), 0);
+  assert.equal(percentLabel({ ...watch, elapsedMs: 60000 }), 100);
 });
