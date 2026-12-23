@@ -141,6 +141,41 @@ try{
   const timed=await scheduledTile.locator('.time-readout').textContent();
   assert.ok(['29:57','29:58','29:59'].includes(timed),'site should count from 5 PM, got '+timed);
 
+  // QA Dec 22: 00:30 of 1:00 must read 50%, and Pause must stay visible
+  // while a running clock has its controls tucked away.
+  await page.locator('#all-reset').click();
+  const qaTile=page.locator('.clock-tile').first();
+  await qaTile.locator('.drawer-toggle').click();
+  if(await qaTile.locator('.controls-drawer').getAttribute('data-collapsed')==='true')
+    await qaTile.locator('.drawer-toggle').click();
+  await qaTile.locator('.hours-field').fill('0');
+  await qaTile.locator('.hours-field').blur();
+  await qaTile.locator('.minutes-field').fill('1');
+  await qaTile.locator('.minutes-field').blur();
+  await qaTile.locator('.seconds-field').fill('0');
+  await qaTile.locator('.seconds-field').blur();
+  assert.match(await qaTile.locator('.dial').getAttribute('aria-label'),/: 100 percent remaining$/);
+  assert.equal(await qaTile.locator('.drawer-pause').isVisible(),false,'no drawer Pause while stopped');
+  await qaTile.locator('.play-pause').click();
+  assert.equal(await qaTile.getAttribute('data-running'),'true');
+  assert.equal(await qaTile.locator('.controls-drawer').getAttribute('data-collapsed'),'true');
+  const drawerPause=qaTile.locator('.drawer-pause');
+  assert.equal(await drawerPause.isVisible(),true,'Pause must stay visible while running');
+  assert.equal(await drawerPause.getAttribute('aria-label'),'Pause clock');
+  await page.clock.fastForward(30400);
+  await page.clock.runFor(300);
+  assert.equal(await qaTile.locator('.time-readout').textContent(),'00:30');
+  assert.match(await qaTile.locator('.dial').getAttribute('aria-label'),/: 50 percent remaining$/);
+  await drawerPause.click();
+  assert.equal(await qaTile.getAttribute('data-running'),'false');
+  assert.equal(await drawerPause.isVisible(),false);
+  assert.equal(await qaTile.locator('.controls-drawer').getAttribute('data-collapsed'),'true');
+  await qaTile.locator('.drawer-toggle').click();
+  await qaTile.locator('.play-pause').click();
+  await page.clock.fastForward(31000);
+  await page.clock.runFor(300);
+  assert.match(await qaTile.locator('.dial').getAttribute('aria-label'),/: 0 percent remaining$/);
+
   // This app must not expose a backend or a path to the user's computer.
   const api=await page.request.post(origin+'/api/remote-control');
   assert.equal(api.status(),404);

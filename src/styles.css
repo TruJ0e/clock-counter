@@ -368,6 +368,27 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .clock-board.single .clock-tile { --drawer-panel-height: 43px; --drawer-tab-height: 17px; }
 }
 .app-shell.clock-only .controls-drawer { display: none !important; }
+/* While a clock runs with its drawer tucked away, keep Pause beside the tab. */
+.controls-drawer { position: relative; }
+.drawer-pause {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: calc(50% + 36px);
+  width: 44px;
+  height: var(--drawer-tab-height);
+  padding: 1px 0;
+  place-items: center;
+  border: 1px solid #aaa;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: #101010;
+  color: var(--paper);
+}
+.drawer-pause .action-icon { width: auto; height: 100%; }
+.drawer-pause:hover,
+.drawer-pause:focus-visible { background: #2b2b2b; }
+.clock-tile[data-running="true"] .controls-drawer.collapsed .drawer-pause { display: grid; }
 
 /* v0.4.0: optional advanced panels stay inside retro utilitarian styling. */
 .progress-markings {

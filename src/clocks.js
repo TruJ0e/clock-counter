@@ -336,6 +336,23 @@ export function proportionRemaining(clock) {
   if(clock.overtimeActive)return 0;
   return Math.max(0,100-elapsedPercentage(clock.remainingMs,clock.durationSeconds*1000));
 }
+// Whole-number percent for the ring label, based on the whole seconds the
+// readout shows (it rounds up remaining time), rounded to the nearest percent.
+// 0% only at 00:00 and 100% only at full time.
+export function percentLabel(clock) {
+  const totalSeconds=Math.max(0,Number(clock.durationSeconds)||0);
+  let shownSeconds;
+  if(clock.mode==='stopwatch') {
+    if(totalSeconds===0)return 0;
+    shownSeconds=Math.min(totalSeconds,Math.floor(Math.max(0,Number(clock.elapsedMs)||0)/1000));
+  } else {
+    if(clock.overtimeActive||totalSeconds===0)return 0;
+    shownSeconds=Math.min(totalSeconds,Math.ceil(Math.max(0,Number(clock.remainingMs)||0)/1000));
+  }
+  if(shownSeconds<=0)return 0;
+  if(shownSeconds>=totalSeconds)return 100;
+  return Math.min(99,Math.max(1,Math.round(100*shownSeconds/totalSeconds)));
+}
 export function effectiveColor(clock) {
   const sequenceMode=clock.mode==='sequence'||clock.mode==='workbreak';
   const base=sequenceMode?clock.sequence[clock.sequenceIndex]?.color||clock.color:clock.color;

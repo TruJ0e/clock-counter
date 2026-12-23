@@ -507,6 +507,23 @@ function proportionRemaining(clock) {
   if(clock.overtimeActive)return 0;
   return Math.max(0,100-elapsedPercentage(clock.remainingMs,clock.durationSeconds*1000));
 }
+// Whole-number percent for the ring label, based on the whole seconds the
+// readout shows (it rounds up remaining time), rounded to the nearest percent.
+// 0% only at 00:00 and 100% only at full time.
+function percentLabel(clock) {
+  const totalSeconds=Math.max(0,Number(clock.durationSeconds)||0);
+  let shownSeconds;
+  if(clock.mode==='stopwatch') {
+    if(totalSeconds===0)return 0;
+    shownSeconds=Math.min(totalSeconds,Math.floor(Math.max(0,Number(clock.elapsedMs)||0)/1000));
+  } else {
+    if(clock.overtimeActive||totalSeconds===0)return 0;
+    shownSeconds=Math.min(totalSeconds,Math.ceil(Math.max(0,Number(clock.remainingMs)||0)/1000));
+  }
+  if(shownSeconds<=0)return 0;
+  if(shownSeconds>=totalSeconds)return 100;
+  return Math.min(99,Math.max(1,Math.round(100*shownSeconds/totalSeconds)));
+}
 function effectiveColor(clock) {
   const sequenceMode=clock.mode==='sequence'||clock.mode==='workbreak';
   const base=sequenceMode?clock.sequence[clock.sequenceIndex]?.color||clock.color:clock.color;
@@ -958,7 +975,7 @@ function renderClock(clock) {
   refs.dial.dataset.color=color;
   refs.dial.dataset.mode=clock.mode;
   refs.dial.classList.toggle('ended',clock.ended);
-  refs.dial.setAttribute('aria-label',clock.name+': '+Math.round(ratio)+' percent '+(clock.mode==='stopwatch'?'elapsed':'remaining'));
+  refs.dial.setAttribute('aria-label',clock.name+': '+percentLabel(clock)+' percent '+(clock.mode==='stopwatch'?'elapsed':'remaining'));
   const label=displayLabel(clock);
   refs.readout.textContent=label;
   refs.readout.setAttribute('aria-label',label+(clock.mode==='stopwatch'?' elapsed':clock.overtimeActive?' overtime':' remaining'));
@@ -1248,6 +1265,7 @@ function createTile(clock) {
     drawer: tile.querySelector('.controls-drawer'),
     drawerToggle: tile.querySelector('.drawer-toggle'),
     drawerArrow: tile.querySelector('.drawer-arrow'),
+    drawerPause: tile.querySelector('.drawer-pause'),
     controls: tile.querySelector('.timer-controls'),
     play: tile.querySelector('.play-pause'),
     reset: tile.querySelector('.reset'),
@@ -1307,6 +1325,10 @@ function createTile(clock) {
     setDrawerCollapsed(clock.id, !refs.drawer.classList.contains('collapsed'));
   });
   refs.play.addEventListener('click', () => toggleClock(clock.id));
+  // Pause stays one tap away while the drawer is tucked away during a run.
+  refs.drawerPause.addEventListener('click', () => {
+    if (getClock(clock.id)?.running) toggleClock(clock.id);
+  });
   refs.reset.addEventListener('click', () => resetOne(clock.id));
   refs.scheduleSet.addEventListener('click',()=>setScheduledStart(clock.id));
   refs.scheduleCancel.addEventListener('click',()=>cancelSchedule(clock.id));

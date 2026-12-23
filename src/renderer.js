@@ -1,7 +1,7 @@
 import {
   MAX_CLOCKS, COLOR_PALETTE, newClock, restoreClocks, exportClocks,
   setDurationParts, setDuration, setOptions, startClock, tickClock,
-  pauseClock, resetClock, proportionRemaining, setMode,
+  pauseClock, resetClock, proportionRemaining, percentLabel, setMode,
   scheduleClock, cancelScheduledStart,
   buildWorkBreakSequence, effectiveColor, acknowledgeAlarm,
   TASK_ICONS
@@ -263,7 +263,7 @@ function renderClock(clock) {
   refs.dial.dataset.color=color;
   refs.dial.dataset.mode=clock.mode;
   refs.dial.classList.toggle('ended',clock.ended);
-  refs.dial.setAttribute('aria-label',clock.name+': '+Math.round(ratio)+' percent '+(clock.mode==='stopwatch'?'elapsed':'remaining'));
+  refs.dial.setAttribute('aria-label',clock.name+': '+percentLabel(clock)+' percent '+(clock.mode==='stopwatch'?'elapsed':'remaining'));
   const label=displayLabel(clock);
   refs.readout.textContent=label;
   refs.readout.setAttribute('aria-label',label+(clock.mode==='stopwatch'?' elapsed':clock.overtimeActive?' overtime':' remaining'));
@@ -553,6 +553,7 @@ function createTile(clock) {
     drawer: tile.querySelector('.controls-drawer'),
     drawerToggle: tile.querySelector('.drawer-toggle'),
     drawerArrow: tile.querySelector('.drawer-arrow'),
+    drawerPause: tile.querySelector('.drawer-pause'),
     controls: tile.querySelector('.timer-controls'),
     play: tile.querySelector('.play-pause'),
     reset: tile.querySelector('.reset'),
@@ -612,6 +613,10 @@ function createTile(clock) {
     setDrawerCollapsed(clock.id, !refs.drawer.classList.contains('collapsed'));
   });
   refs.play.addEventListener('click', () => toggleClock(clock.id));
+  // Pause stays one tap away while the drawer is tucked away during a run.
+  refs.drawerPause.addEventListener('click', () => {
+    if (getClock(clock.id)?.running) toggleClock(clock.id);
+  });
   refs.reset.addEventListener('click', () => resetOne(clock.id));
   refs.scheduleSet.addEventListener('click',()=>setScheduledStart(clock.id));
   refs.scheduleCancel.addEventListener('click',()=>cancelSchedule(clock.id));
