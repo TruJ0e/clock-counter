@@ -394,9 +394,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   color: var(--paper);
 }
 .drawer-pause .action-icon { width: auto; height: 100%; }
-.drawer-pause:hover,
-.drawer-pause:focus-visible { background: #2b2b2b; }
+.drawer-pause:not(:disabled):hover,
+.drawer-pause:not(:disabled):focus-visible { background: #2b2b2b; }
+.drawer-pause:disabled { cursor: not-allowed; }
 .clock-tile[data-running="true"] .controls-drawer.collapsed .drawer-pause { display: grid; }
+/* Narrow touch screens: give the running Pause a 44x44 touch target. The
+   tucked-away drawer grows to fit it; mouse/desktop windows keep the compact tab. */
+@media (max-width: 600px) and (pointer: coarse) {
+  .clock-tile[data-running="true"] .controls-drawer.collapsed {
+    height: max(var(--drawer-tab-height), 44px);
+  }
+  .drawer-pause { width: 44px; height: 44px; padding: 10px 0; }
+}
 
 /* v0.4.0: optional advanced panels stay inside retro utilitarian styling. */
 .progress-markings {
@@ -1902,6 +1911,7 @@ function renderClock(clock) {
   refs.play.querySelector('.play-icon').hidden=clock.running;
   refs.play.querySelector('.pause-icon').hidden=!clock.running;
   refs.play.disabled=(clock.mode==='countdown'&&clock.durationSeconds===0)||state.locked;
+  setDrawerPauseLocked(refs);
   refs.scheduleTime.disabled=state.locked;
   refs.scheduleSet.disabled=state.locked;
   refs.scheduleCancel.disabled=state.locked;
@@ -2516,6 +2526,11 @@ async function importSetup() {
     updateStatus('SETUP IMPORTED');
   }catch(err){updateStatus('IMPORT FAILED: '+String(err.message||err).slice(0,70));}
 }
+// The drawer Pause looks and reads as unavailable while controls are locked.
+function setDrawerPauseLocked(refs) {
+  refs.drawerPause.disabled=state.locked;
+  refs.drawerPause.setAttribute('aria-disabled',String(state.locked));
+}
 function applyLockVisual() {
   $('lock-check').textContent=state.locked?'✓':'';
   $('menu-lock').setAttribute('aria-pressed',String(state.locked));
@@ -2534,6 +2549,7 @@ function applyLockVisual() {
     refs.fields.seconds.disabled=state.locked;
     refs.play.disabled=state.locked||(clock.mode==='countdown'&&clock.durationSeconds===0);
     refs.reset.disabled=state.locked;
+    setDrawerPauseLocked(refs);
     refs.scheduleTime.disabled=state.locked;
     refs.scheduleSet.disabled=state.locked;
     refs.scheduleCancel.disabled=state.locked;

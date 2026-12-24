@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME='trutimeclock-static-4a1c1e8a8be6';
+const CACHE_NAME='trutimeclock-static-bfe65135a0dd';
 const CACHE_PREFIX='trutimeclock-static-';
 const STATIC_ASSETS=[
   '/',
